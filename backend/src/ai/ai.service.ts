@@ -102,10 +102,18 @@ export class AiService {
       try {
         return await run();
       } catch (error) {
-        const status =
-          typeof error === 'object' && error !== null && 'status' in error
-            ? Number((error as { status?: unknown }).status)
-            : undefined;
+        let status: number | undefined;
+        if (typeof error === 'object' && error !== null) {
+          // LlmHttpError carries the real upstream code on `httpStatus`; the
+          // inherited `status` is always 400 (BadRequestException).
+          let raw: unknown;
+          if ('httpStatus' in error) raw = (error as { httpStatus?: unknown }).httpStatus;
+          else if ('status' in error) raw = (error as { status?: unknown }).status;
+          status =
+            typeof raw === 'number' && Number.isInteger(raw) && raw >= 100 && raw <= 599
+              ? raw
+              : undefined;
+        }
 
         console.error(`[AI] attempt ${attempt} failed with status ${status}`);
 
