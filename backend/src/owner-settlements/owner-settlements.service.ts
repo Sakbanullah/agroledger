@@ -100,6 +100,27 @@ export class OwnerSettlementsService {
         // commit, lalu membaca outstanding terbaru.
         // -------------------------------------------------
 
+        // Resolve the parent sale first, then lock in the global order
+        // (src/common/lock-order.ts): Sale, then OwnerSettlement. A concurrent
+        // cancelSale takes the Sale lock too, so a payment can never interleave
+        // with (or land against) a cancellation.
+        const existing = await tx.ownerSettlement.findUnique({
+          where: { id },
+          select: { saleId: true },
+        });
+
+        if (!existing) {
+          throw new NotFoundException('Owner settlement tidak ditemukan');
+        }
+
+        const lockedSale = await tx.$queryRaw<Array<{ id: number }>>`
+          SELECT id FROM Sale WHERE id = ${existing.saleId} FOR UPDATE
+        `;
+
+        if (lockedSale.length !== 1) {
+          throw new NotFoundException('Sale tidak ditemukan');
+        }
+
         const locked = await tx.$queryRaw<
           Array<{ id: number }>
         >`SELECT id FROM OwnerSettlement WHERE id = ${id} FOR UPDATE`;
@@ -120,6 +141,16 @@ export class OwnerSettlementsService {
 
         if (!settlement) {
           throw new NotFoundException('Owner settlement tidak ditemukan');
+        }
+
+        const sale = await tx.sale.findUnique({
+          where: { id: existing.saleId },
+        });
+
+        if (sale && sale.status === 'CANCELLED') {
+          throw new BadRequestException(
+            'Sale sudah dibatalkan. Owner settlement tidak dapat dibayar.',
+          );
         }
 
         // -------------------------------------------------

@@ -1,5 +1,6 @@
 import {
   IsDateString,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -33,8 +34,10 @@ export class CreateSaleDto {
   @IsString()
   buyerName?: string;
 
+  // Sale lifecycle starts at PENDING. CONFIRMED/COMPLETED are reached only
+  // through confirmSale/settleSale so the money rows are always written.
   @IsOptional()
-  @IsString()
+  @IsIn(['PENDING'])
   status?: string;
 
   @IsOptional()

@@ -191,6 +191,18 @@ export class SettlementsService {
           throw new NotFoundException('Rubber worker tidak ditemukan');
         }
 
+        if (rubberWorker.sale.status === 'PENDING') {
+          throw new BadRequestException(
+            'Sale masih draft. Settlement hanya dapat dibuat setelah sale dikonfirmasi.',
+          );
+        }
+
+        if (rubberWorker.sale.status === 'CANCELLED') {
+          throw new BadRequestException(
+            'Sale sudah dibatalkan. Settlement tidak dapat dibuat.',
+          );
+        }
+
         if (rubberWorker.sale.pricePerKg === null) {
           throw new BadRequestException('Harga karet belum tersedia');
         }
@@ -389,6 +401,12 @@ export class SettlementsService {
             settlement,
             completionState: await this.completionStateOf(tx, settlement.saleId),
           };
+        }
+
+        if (sale.status === 'PENDING') {
+          throw new BadRequestException(
+            'Sale masih draft. Settlement hanya dapat dibayar setelah sale dikonfirmasi.',
+          );
         }
 
         if (sale.status === 'CANCELLED') {

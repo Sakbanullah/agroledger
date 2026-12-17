@@ -540,6 +540,19 @@ export class SalesService {
   async cancelSale(id: number) {
     return this.prisma.$transaction(
       async (tx) => {
+        // Global lock order (src/common/lock-order.ts): Sale first. The sale
+        // and its state are read only after the lock, so a concurrent owner
+        // payment or settlement payment cannot race the blocker check: either
+        // this read sees their committed effect, or they wait for this
+        // transaction to commit.
+        const locked = await tx.$queryRaw<Array<{ id: number }>>`
+          SELECT id FROM Sale WHERE id = ${id} FOR UPDATE
+        `;
+
+        if (locked.length === 0) {
+          throw new NotFoundException('Sale tidak ditemukan');
+        }
+
         const sale = await tx.sale.findUnique({
           where: { id },
           include: {
@@ -563,13 +576,6 @@ export class SalesService {
         if (blocker) {
           throw new ConflictException(blocker);
         }
-
-        // Global lock order (src/common/lock-order.ts): Sale, then Settlement.
-        // The blocker above read the settlements without a lock, so the sale is
-        // locked first and the settlements second; a payment locks in the same
-        // order, so either this blocker sees the settlement already settled, or
-        // the payment sees the sale already CANCELLED.
-        await tx.$queryRaw`SELECT id FROM Sale WHERE id = ${id} FOR UPDATE`;
 
         const settlementIds = sale.settlements.map((row) => row.id);
 
@@ -917,6 +923,28 @@ export class SalesService {
           settledAmount: 0,
           outstandingAmount: ownerShareAmount,
           status: 'PENDING',
+        },
+      });
+
+      // ==========================================
+      // RECORD COMMISSION CASH
+      //
+      // Commission is income of the user's own operation (not the relative
+      // farm), so it is booked as its own MoneyTransaction IN. farmId stays
+      // null: the cash is not attributed to the RELATIVE farm, and there is
+      // no single "own farm" id to point at.
+      // ==========================================
+
+      await tx.moneyTransaction.create({
+        data: {
+          type: 'IN',
+          category: 'COMMISSION_INCOME',
+          amount: commissionAmount,
+          transactionDate: new Date(),
+          description: `Komisi penjualan Sale #${id} (${sale.commodity.name})`,
+          referenceType: 'SALE',
+          referenceId: id,
+          farmId: null,
         },
       });
 
