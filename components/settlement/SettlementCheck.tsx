@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -128,7 +130,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
 
   const reloadChecks = async () => {
     const refreshed = await fetch(
-      `http://localhost:3001/settlements/sale/${saleId}/check`,
+      `${API_URL}/settlements/sale/${saleId}/check`,
     );
 
     if (refreshed.ok) {
@@ -149,7 +151,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
 
     try {
       const response = await fetch(
-        `http://localhost:3001/settlements/${check.settlementId}/reconciliations`,
+        `${API_URL}/settlements/${check.settlementId}/reconciliations`,
       );
 
       if (response.ok) {
@@ -196,7 +198,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
       }
 
       const response = await fetch(
-        `http://localhost:3001/settlements/${reconcileTarget.settlementId}/reconcile`,
+        `${API_URL}/settlements/${reconcileTarget.settlementId}/reconcile`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -238,7 +240,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
 
     try {
       const response = await fetch(
-        `http://localhost:3001/settlements/${settlementId}/pay`,
+        `${API_URL}/settlements/${settlementId}/pay`,
         { method: "POST" },
       );
 
@@ -269,7 +271,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
       );
 
       const refreshed = await fetch(
-        `http://localhost:3001/settlements/sale/${saleId}/check`,
+        `${API_URL}/settlements/sale/${saleId}/check`,
       );
 
       if (refreshed.ok) {
@@ -297,7 +299,7 @@ export default function SettlementCheck({ saleId }: SettlementCheckProps) {
         setError("");
 
         const response = await fetch(
-          `http://localhost:3001/settlements/sale/${saleId}/check`,
+          `${API_URL}/settlements/sale/${saleId}/check`,
         );
 
         const data = await response.json().catch(() => null);

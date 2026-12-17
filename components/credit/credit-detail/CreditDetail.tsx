@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import {
@@ -14,7 +16,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AddDebt from "../add-debt/AddDebt";
 import Payment from "../payment/Payment";
 
@@ -56,17 +58,14 @@ export default function CreditDetail({ workerId }: CreditDetailProps) {
   const [showAddDebt, setShowAddDebt] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
 
-  useEffect(() => {
-    const fetchDetail = async () => {
-      // Load through a refetchable function so mutations can refresh the
-      // detail without a full page reload.
-      try {
-        setLoading(true);
+  const fetchDetail = useCallback(async () => {
+    try {
+      setLoading(true);
         setError("");
 
         const [workerResponse, accountsResponse] = await Promise.all([
-          fetch(`http://localhost:3001/rubber-workers/${workerId}`),
-          fetch("http://localhost:3001/credit/accounts"),
+          fetch(`${API_URL}/rubber-workers/${workerId}`),
+          fetch(`${API_URL}/credit/accounts`),
         ]);
 
         if (!workerResponse.ok) {
@@ -83,18 +82,19 @@ export default function CreditDetail({ workerId }: CreditDetailProps) {
         const workerAccount =
           accountsData.find((item) => item.personId === workerData.id) ?? null;
 
-        setWorker(workerData);
-        setAccount(workerAccount);
-      } catch (err) {
-        console.error(err);
-        setError("Gagal memuat detail worker.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDetail();
+      setWorker(workerData);
+      setAccount(workerAccount);
+    } catch (err) {
+      console.error(err);
+      setError("Gagal memuat detail worker.");
+    } finally {
+      setLoading(false);
+    }
   }, [workerId]);
+
+  useEffect(() => {
+    fetchDetail();
+  }, [fetchDetail]);
 
   const transactions = account?.transactions ?? [];
 

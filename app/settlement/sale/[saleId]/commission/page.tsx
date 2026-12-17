@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -37,11 +39,17 @@ export default function CommissionPage() {
         setLoading(true);
         setError("");
 
-        const res = await fetch(`http://localhost:3001/sales/${id}`);
+        const res = await fetch(`${API_URL}/sales/${id}`);
         const data = await res.json();
 
         if (!res.ok) {
           throw new Error(data.message || "Gagal mengambil data penjualan.");
+        }
+
+        if (data.ownershipType !== "RELATIVE") {
+          throw new Error(
+            "Penjualan ini tidak menentukan komisi: hanya penjualan Sawit milik saudara yang berlaku.",
+          );
         }
 
         setSale(data);
@@ -68,7 +76,7 @@ export default function CommissionPage() {
     setSaveError("");
 
     try {
-      const res = await fetch(`http://localhost:3001/sales/${id}/commission`, {
+      const res = await fetch(`${API_URL}/sales/${id}/commission`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ commissionRatePerKg: rate }),

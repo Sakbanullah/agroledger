@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -75,7 +77,7 @@ export default function SaleList() {
       setLoading(true);
       setError("");
 
-      const response = await fetch("http://localhost:3001/sales");
+      const response = await fetch(`${API_URL}/sales`);
 
       const data = await response.json();
 
@@ -230,7 +232,7 @@ export default function SaleList() {
       setCancelError("");
 
       const response = await fetch(
-        `http://localhost:3001/sales/${sale.id}/cancel`,
+        `${API_URL}/sales/${sale.id}/cancel`,
         { method: "POST" },
       );
 
@@ -296,7 +298,7 @@ export default function SaleList() {
       setDeletingId(sale.id);
       setDeleteError("");
 
-      const response = await fetch(`http://localhost:3001/sales/${sale.id}`, {
+      const response = await fetch(`${API_URL}/sales/${sale.id}`, {
         method: "DELETE",
       });
 

@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -59,7 +61,7 @@ export default function SaleConfirm({ saleId }: SaleConfirmProps) {
         setLoading(true);
         setError(null);
 
-        const response = await fetch(`http://localhost:3001/sales/${saleId}`);
+        const response = await fetch(`${API_URL}/sales/${saleId}`);
 
         const data = await response.json();
 
@@ -149,7 +151,7 @@ export default function SaleConfirm({ saleId }: SaleConfirmProps) {
       // =====================================================
 
       const priceResponse = await fetch(
-        `http://localhost:3001/sales/${saleId}/price`,
+        `${API_URL}/sales/${saleId}/price`,
         {
           method: "PUT",
           headers: {
@@ -172,7 +174,7 @@ export default function SaleConfirm({ saleId }: SaleConfirmProps) {
       // =====================================================
 
       const confirmResponse = await fetch(
-        `http://localhost:3001/sales/${saleId}/confirm`,
+        `${API_URL}/sales/${saleId}/confirm`,
         {
           method: "PUT",
           headers: {
@@ -224,7 +226,7 @@ export default function SaleConfirm({ saleId }: SaleConfirmProps) {
 
         // Sawit OWN: commission = 0, owner share = 0 -> langsung selesai.
         const completeResponse = await fetch(
-          `http://localhost:3001/sales/${saleId}/complete`,
+          `${API_URL}/sales/${saleId}/complete`,
           { method: "PUT" },
         );
 

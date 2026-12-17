@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -143,7 +145,7 @@ export default function SaleSettlement({ saleId }: SaleSettlementProps) {
         // =====================================================
 
         const saleResponse = await fetch(
-          `http://localhost:3001/sales/${saleId}`,
+          `${API_URL}/sales/${saleId}`,
         );
 
         const saleData = await saleResponse.json();
@@ -161,7 +163,7 @@ export default function SaleSettlement({ saleId }: SaleSettlementProps) {
         // =====================================================
 
         const settlementResponse = await fetch(
-          `http://localhost:3001/settlements/sale/${saleId}`,
+          `${API_URL}/settlements/sale/${saleId}`,
         );
 
         const settlementData = await settlementResponse.json();
@@ -202,7 +204,7 @@ export default function SaleSettlement({ saleId }: SaleSettlementProps) {
           setLoadingKasbon(true);
 
           const creditResponse = await fetch(
-            "http://localhost:3001/credit/accounts",
+            `${API_URL}/credit/accounts`,
           );
 
           const creditData = await creditResponse.json();
@@ -241,7 +243,7 @@ export default function SaleSettlement({ saleId }: SaleSettlementProps) {
 
               try {
                 const response = await fetch(
-                  `http://localhost:3001/credit/accounts/${account.id}/outstanding`,
+                  `${API_URL}/credit/accounts/${account.id}/outstanding`,
                 );
 
                 const data = await response.json();
@@ -490,7 +492,7 @@ export default function SaleSettlement({ saleId }: SaleSettlementProps) {
 
     try {
       const response = await fetch(
-        "http://localhost:3001/settlements/confirm-sale",
+        `${API_URL}/settlements/confirm-sale`,
         {
           method: "POST",
           headers: {

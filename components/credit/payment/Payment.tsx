@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -72,7 +74,7 @@ export default function Payment({
 
     try {
       const response = await fetch(
-        "http://localhost:3001/credit/transactions",
+        `${API_URL}/credit/transactions`,
         {
           method: "POST",
           headers: {

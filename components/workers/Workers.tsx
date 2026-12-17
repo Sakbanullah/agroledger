@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import {
@@ -44,7 +46,7 @@ export default function Workers() {
       setLoading(true);
       setError("");
 
-      const response = await fetch("http://localhost:3001/workers");
+      const response = await fetch(`${API_URL}/workers`);
 
       if (!response.ok) {
         throw new Error("Gagal mengambil data worker");
@@ -119,7 +121,7 @@ export default function Workers() {
       setSubmitting(true);
       setActionError("");
 
-      const response = await fetch("http://localhost:3001/workers", {
+      const response = await fetch(`${API_URL}/workers`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -162,7 +164,7 @@ export default function Workers() {
       setActionError("");
 
       const response = await fetch(
-        `http://localhost:3001/workers/${selectedWorker.id}`,
+        `${API_URL}/workers/${selectedWorker.id}`,
         {
           method: "PUT",
           headers: {
@@ -202,7 +204,7 @@ export default function Workers() {
       setActionError("");
 
       const response = await fetch(
-        `http://localhost:3001/workers/${selectedWorker.id}`,
+        `${API_URL}/workers/${selectedWorker.id}`,
         {
           method: "DELETE",
         },

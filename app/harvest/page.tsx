@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import {
@@ -98,7 +100,7 @@ export default function HarvestPage() {
       setLoading(true);
       setError("");
 
-      const response = await fetch("http://localhost:3001/sales");
+      const response = await fetch(`${API_URL}/sales`);
 
       const data = await response.json();
 

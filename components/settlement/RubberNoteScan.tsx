@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/api";
 "use client";
 
 import { ChangeEvent, useEffect, useState } from "react";
@@ -342,7 +343,7 @@ export default function RubberNoteScan({ saleId }: RubberNoteScanProps) {
     setError(null);
 
     try {
-      const response = await fetch("http://localhost:3001/workers", {
+      const response = await fetch(`${API_URL}/workers`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -535,7 +536,7 @@ export default function RubberNoteScan({ saleId }: RubberNoteScanProps) {
 
     try {
       const response = await fetch(
-        "http://localhost:3001/rubber-workers/save-scanned",
+        `${API_URL}/rubber-workers/save-scanned`,
         {
           method: "POST",
           headers: {

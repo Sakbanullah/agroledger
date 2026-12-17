@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import {
@@ -127,7 +129,7 @@ export default function TransactionDetailPage() {
 
         if (tx.farmId) {
           try {
-            const res = await fetch(`http://localhost:3001/farms/${tx.farmId}`);
+            const res = await fetch(`${API_URL}/farms/${tx.farmId}`);
             if (res.ok) {
               const farmData = await res.json();
               setFarm(farmData);

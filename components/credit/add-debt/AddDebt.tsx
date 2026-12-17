@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -50,7 +52,7 @@ export default function AddDebt({
     setError("");
 
     try {
-      const response = await fetch("http://localhost:3001/credit/debt", {
+      const response = await fetch(`${API_URL}/credit/debt`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/api";
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -103,8 +104,8 @@ export default function SaleManual({ saleId }: SaleManualProps) {
         setError("");
 
         const [saleResponse, workersResponse] = await Promise.all([
-          fetch(`http://localhost:3001/sales/${saleId}`),
-          fetch("http://localhost:3001/workers"),
+          fetch(`${API_URL}/sales/${saleId}`),
+          fetch(`${API_URL}/workers`),
         ]);
 
         const saleData = await saleResponse.json();

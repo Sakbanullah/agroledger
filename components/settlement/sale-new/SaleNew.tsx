@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -56,8 +58,8 @@ export default function SaleNew() {
         setError("");
 
         const [farmsResponse, commoditiesResponse] = await Promise.all([
-          fetch("http://localhost:3001/farms"),
-          fetch("http://localhost:3001/commodities"),
+          fetch(`${API_URL}/farms`),
+          fetch(`${API_URL}/commodities`),
         ]);
 
         const farmsData = await farmsResponse.json();
@@ -140,7 +142,7 @@ export default function SaleNew() {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:3001/sales", {
+      const response = await fetch(`${API_URL}/sales`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

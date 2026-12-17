@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api";
+
 "use client";
 
 import { ArrowRight, Users } from "lucide-react";
@@ -20,7 +22,7 @@ export default function WorkerOverview() {
   useEffect(() => {
     async function loadWorkers() {
       try {
-        const response = await fetch("http://localhost:3001/workers", {
+        const response = await fetch(`${API_URL}/workers`, {
           cache: "no-store",
         });
 
