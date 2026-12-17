@@ -267,11 +267,9 @@ export default function SaleList() {
   const openDeleteDialog = (event: React.MouseEvent, sale: Sale) => {
     event.stopPropagation();
 
-    if (
-      sale.status !== "PENDING" &&
-      sale.status !== "CONFIRMED" &&
-      sale.status !== "CANCELLED"
-    ) {
+    // Backend (deletionBlocker) only deletes PENDING drafts and CANCELLED
+    // sales; a CONFIRMED sale must be settled or cancelled first.
+    if (sale.status !== "PENDING" && sale.status !== "CANCELLED") {
       return;
     }
 

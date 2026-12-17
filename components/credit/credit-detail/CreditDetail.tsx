@@ -58,6 +58,8 @@ export default function CreditDetail({ workerId }: CreditDetailProps) {
 
   useEffect(() => {
     const fetchDetail = async () => {
+      // Load through a refetchable function so mutations can refresh the
+      // detail without a full page reload.
       try {
         setLoading(true);
         setError("");
@@ -485,7 +487,7 @@ export default function CreditDetail({ workerId }: CreditDetailProps) {
           onClose={() => setShowAddDebt(false)}
           onSuccess={() => {
             setShowAddDebt(false);
-            window.location.reload();
+            fetchDetail();
           }}
         />
       )}
@@ -500,7 +502,7 @@ export default function CreditDetail({ workerId }: CreditDetailProps) {
           onClose={() => setShowPayment(false)}
           onSuccess={() => {
             setShowPayment(false);
-            window.location.reload();
+            fetchDetail();
           }}
         />
       )}
