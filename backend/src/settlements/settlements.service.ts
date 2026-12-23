@@ -1176,6 +1176,43 @@ export class SettlementsService {
             FOR UPDATE
           `;
 
+        if (lockedSale.length === 0) {
+          throw new NotFoundException('Sale tidak ditemukan');
+        }
+
+        // Re-read the status under the Sale lock: the earlier check was on an
+        // unlocked snapshot and a concurrent cancelSale/status change could
+        // have landed before this lock was granted.
+        const lockedStatus = await tx.sale.findUnique({
+          where: { id: saleId },
+          select: { status: true, pricePerKg: true },
+        });
+
+        if (!lockedStatus || lockedStatus.status !== 'CONFIRMED') {
+          throw new BadRequestException(
+            'Sale harus dikonfirmasi terlebih dahulu sebelum settlement',
+          );
+        }
+
+        if (lockedStatus.pricePerKg === null) {
+          throw new BadRequestException('Harga karet belum ditentukan');
+        }
+
+        const workerIds = [
+          ...new Set(workers.map((row) => row.workerId)),
+        ].sort((a, b) => a - b);
+
+        for (const workerId of workerIds) {
+          await lockCreditAccountFor(tx as never, workerId);
+        }
+
+        // Read after the lock: the status checked below is the locked one.
+        const lockedAccounts = workerIds.length
+          ? await tx.creditAccount.findMany({
+              where: { personId: { in: workerIds } },
+            })
+          : [];
+
         const creditAccountMap = new Map<
           number,
           {

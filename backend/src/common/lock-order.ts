@@ -37,7 +37,14 @@ export function lockRank(entity: LockedEntity): number {
   return LOCK_ORDER.indexOf(entity);
 }
 
-/** True when locking `next` after `previous` respects the global order. */
+/** True when locking `next` after `previous` follows the global order. */
 export function respectsLockOrder(previous: LockedEntity, next: LockedEntity) {
-  return lockRank(previous) < lockRank(next);
+  return lockRank(next) > lockRank(previous);
+}
+
+/** Throws when locking `next` after `previous` breaks the global order. */
+export function assertLockOrder(previous: LockedEntity, next: LockedEntity) {
+  if (!respectsLockOrder(previous, next)) {
+    throw new Error(`lock order violated: ${previous} -> ${next}`);
+  }
 }

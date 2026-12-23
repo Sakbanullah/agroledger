@@ -37,6 +37,10 @@ export class ReportsService {
           lte: end,
         },
       },
+      include: {
+        farm: { select: { ownershipType: true } },
+        sale: { select: { ownershipType: true } },
+      },
     });
 
     let cashIn = 0;
@@ -44,6 +48,16 @@ export class ReportsService {
 
     for (const transaction of transactions) {
       const amount = parseDecimal(transaction.amount);
+      const ownershipType =
+        (transaction.referenceType === 'SALE' && transaction.sale
+          ? transaction.sale.ownershipType
+          : null) ?? transaction.farm?.ownershipType ?? null;
+      const passthrough =
+        transaction.category === 'HARVEST_SALE' &&
+        ownershipType === 'RELATIVE';
+
+      if (passthrough) continue;
+      if (transaction.category === 'OPENING_BALANCE') continue;
 
       if (transaction.type === 'IN') {
         cashIn += amount;
@@ -238,7 +252,7 @@ export class ReportsService {
         where: {
           status: { in: [...SETTLEMENT_NON_PAYMENT_STATUSES] },
           reconciliationStatus: null,
-          createdAt: {
+          settledAt: {
             gte: startDate,
             lte: endDate,
           },
@@ -247,7 +261,7 @@ export class ReportsService {
       this.prisma.settlement.count({
         where: {
           ...reconciliationRequiredFilter,
-          createdAt: {
+          settledAt: {
             gte: startDate,
             lte: endDate,
           },
@@ -293,12 +307,13 @@ export class ReportsService {
         take: 10,
       }),
 
-      this.prisma.moneyTransaction.aggregate({
-        _sum: {
-          amount: true,
-        },
+      this.prisma.moneyTransaction.findMany({
         where: {
           type: 'IN',
+        },
+        include: {
+          farm: { select: { ownershipType: true } },
+          sale: { select: { ownershipType: true } },
         },
       }),
 
@@ -341,7 +356,22 @@ export class ReportsService {
       }),
     ]);
 
-    const cashIn = parseDecimal(incomeResult._sum.amount);
+    // Gross sales of RELATIVE farms pass through the user's hands; they are
+    // not own income. Owner settlements (OUT) are real cash outflows.
+    const cashIn = incomeResult.reduce((total, transaction) => {
+      if (transaction.category === 'OPENING_BALANCE') return total;
+      const ownershipType =
+        (transaction.referenceType === 'SALE' && transaction.sale
+          ? transaction.sale.ownershipType
+          : null) ?? transaction.farm?.ownershipType ?? null;
+      if (
+        transaction.category === 'HARVEST_SALE' &&
+        ownershipType === 'RELATIVE'
+      ) {
+        return total;
+      }
+      return total + parseDecimal(transaction.amount);
+    }, 0);
     const cashOut = parseDecimal(expenseResult._sum.amount);
     const netCash = cashIn - cashOut;
 

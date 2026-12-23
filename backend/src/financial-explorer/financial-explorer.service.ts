@@ -50,6 +50,7 @@ export class FinancialExplorerService {
     referenceId: true,
     farmId: true,
     farm: { select: { name: true, ownershipType: true } },
+    sale: { select: { ownershipType: true } },
   } as const;
 
   /** All rows up to `end`, including the opening-balance history before start. */
@@ -62,9 +63,24 @@ export class FinancialExplorerService {
 
     return (await this.withSettlements(rows)).map((row) => ({
       ...row,
-      farmOwnershipType: row.farm?.ownershipType ?? null,
+      farmOwnershipType: this.effectiveOwnershipType(row),
       settlement: settlementFacts(row).settlement,
     }));
+  }
+
+  /**
+   * Sale-time ownership is the historical truth for HARVEST_SALE rows;
+   * Farm.ownershipType is mutable and can rewrite past cashflow classification.
+   */
+  private effectiveOwnershipType(row: {
+    referenceType: string | null;
+    sale?: { ownershipType: string | null } | null;
+    farm?: { ownershipType: string | null } | null;
+  }) {
+    if (row.referenceType === 'SALE' && row.sale) {
+      return row.sale.ownershipType ?? row.farm?.ownershipType ?? null;
+    }
+    return row.farm?.ownershipType ?? null;
   }
 
   /**
@@ -235,9 +251,13 @@ export class FinancialExplorerService {
       income: categoryBreakdown(rows, 'IN', start, end),
       expense: categoryBreakdown(rows, 'OUT', start, end),
       // Gross sales of another owner's farm, shown apart from income.
-      passthrough: categoryBreakdown(rows, 'IN', start, end, true).categories.filter(
-        (item) => item.category === 'HARVEST_SALE',
-      ),
+      passthrough: categoryBreakdown(
+        rows.filter((row) => flowRoleFor(row) === 'PASSTHROUGH'),
+        'IN',
+        start,
+        end,
+        true,
+      ).categories.filter((item) => item.category === 'HARVEST_SALE'),
     };
   }
 
@@ -264,7 +284,13 @@ export class FinancialExplorerService {
       // Needed to flag passthrough rows in the page (see flowRoleFor).
       this.prisma.moneyTransaction.findMany({
         where,
-        select: { id: true, category: true, farm: { select: { ownershipType: true } } },
+        select: {
+          id: true,
+          category: true,
+          referenceType: true,
+          farm: { select: { ownershipType: true } },
+          sale: { select: { ownershipType: true } },
+        },
       }),
     ]);
 
@@ -273,7 +299,7 @@ export class FinancialExplorerService {
         row.id,
         flowRoleFor({
           category: row.category,
-          farmOwnershipType: row.farm?.ownershipType ?? null,
+          farmOwnershipType: this.effectiveOwnershipType(row),
         }),
       ]),
     );
@@ -328,7 +354,13 @@ export class FinancialExplorerService {
 
       for (const row of withSettlements) {
         yield csvLineFor(
-          row as unknown as CsvRow,
+          {
+            ...(row as unknown as CsvRow),
+            farm: {
+              name: row.farm?.name ?? '',
+              ownershipType: this.effectiveOwnershipType(row),
+            },
+          },
           row.referenceType === 'OWNER_SETTLEMENT' && row.referenceId !== null
             ? ownerNames.get(row.referenceId) ?? null
             : null,
@@ -370,6 +402,7 @@ export class FinancialExplorerService {
       where: { id },
       include: {
         farm: { select: { id: true, name: true, ownershipType: true } },
+        sale: { select: { ownershipType: true } },
       },
     });
 
@@ -383,7 +416,7 @@ export class FinancialExplorerService {
         amount: Number(row.amount),
         role: flowRoleFor({
           category: row.category,
-          farmOwnershipType: row.farm?.ownershipType ?? null,
+          farmOwnershipType: this.effectiveOwnershipType(row),
         }),
       },
       sale,

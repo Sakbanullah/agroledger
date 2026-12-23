@@ -7,6 +7,37 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PayOwnerSettlementDto } from './dto/pay-owner-settlement.dto';
 
+/** InnoDB deadlock (1213), lock wait timeout (1205), Prisma's deadlock code. */
+function isRetryableLockError(error: unknown): boolean {
+  let current: unknown = error;
+  for (
+    let depth = 0;
+    depth < 5 && current !== null && typeof current === 'object';
+    depth += 1
+  ) {
+    const code = 'code' in current ? current.code : undefined;
+    const errno = 'errno' in current ? current.errno : undefined;
+    const meta = 'meta' in current ? current.meta : undefined;
+    const metaCode =
+      meta !== null && typeof meta === 'object' && 'code' in meta
+        ? meta.code
+        : undefined;
+    const numericCode = Number(metaCode ?? errno);
+
+    if (
+      code === 'P2034' ||
+      code === 'ER_LOCK_DEADLOCK' ||
+      code === 'ER_LOCK_WAIT_TIMEOUT' ||
+      numericCode === 1213 ||
+      numericCode === 1205
+    ) {
+      return true;
+    }
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return false;
+}
+
 // =========================================================
 // OWNER SETTLEMENT (Sawit RELATIVE owner share payment)
 //

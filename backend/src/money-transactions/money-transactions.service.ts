@@ -47,12 +47,14 @@ export class MoneyTransactionsService {
             lte: end,
           },
         },
+        include: this.ownershipInclude,
       });
 
     let totalIn = 0;
     let totalOut = 0;
 
     for (const transaction of transactions) {
+      if (this.isPassthrough(transaction)) continue;
       const amount = Number(transaction.amount);
 
       if (transaction.type === 'IN') {
@@ -89,6 +91,7 @@ export class MoneyTransactionsService {
             lte: end,
           },
         },
+        include: this.ownershipInclude,
         orderBy: {
           transactionDate: 'asc',
         },
@@ -129,6 +132,7 @@ export class MoneyTransactionsService {
       }
 
       const item = grouped.get(key)!;
+      if (this.isPassthrough(transaction)) continue;
       const amount = Number(transaction.amount);
 
       if (transaction.type === 'IN') {
@@ -235,28 +239,54 @@ export class MoneyTransactionsService {
     });
   }
 
+  private readonly ownershipInclude = {
+    farm: { select: { ownershipType: true } },
+    sale: { select: { ownershipType: true } },
+  } as const;
+
+  /**
+   * Gross HARVEST_SALE IN of a RELATIVE farm passes through the user's hands;
+   * it belongs to the relative owner, not to the user's own cash/income.
+   * Uses Sale.ownershipType snapshot when present, never mutable farm state.
+   */
+  private isPassthrough(row: {
+    type: string;
+    category: string;
+    referenceType: string | null;
+    farm?: { ownershipType: string | null } | null;
+    sale?: { ownershipType: string | null } | null;
+  }) {
+    if (row.type !== 'IN' || row.category !== 'HARVEST_SALE') return false;
+    const ownershipType =
+      row.referenceType === 'SALE' && row.sale
+        ? (row.sale.ownershipType ?? row.farm?.ownershipType ?? null)
+        : (row.farm?.ownershipType ?? null);
+    return ownershipType === 'RELATIVE';
+  }
+
   async getCashPosition() {
-    const result =
-      await this.prisma.moneyTransaction.groupBy({
-        by: ['type'],
-        _sum: {
-          amount: true,
-        },
-      });
+    const rows = await this.prisma.moneyTransaction.findMany({
+      select: {
+        type: true,
+        category: true,
+        amount: true,
+        referenceType: true,
+        ...this.ownershipInclude,
+      },
+    });
 
     let totalIn = 0;
     let totalOut = 0;
 
-    for (const item of result) {
-      const amount = Number(
-        item._sum.amount ?? 0,
-      );
+    for (const row of rows) {
+      if (this.isPassthrough(row)) continue;
+      const amount = Number(row.amount);
 
-      if (item.type === 'IN') {
+      if (row.type === 'IN') {
         totalIn += amount;
       }
 
-      if (item.type === 'OUT') {
+      if (row.type === 'OUT') {
         totalOut += amount;
       }
     }

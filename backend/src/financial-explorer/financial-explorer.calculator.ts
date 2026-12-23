@@ -156,6 +156,7 @@ export function dailySeries(rows: MoneyRow[], startDate: Date, endDate: Date) {
   for (const row of rows) {
     if (row.transactionDate < start || row.transactionDate > end) continue;
     if (flowRoleFor(row) === 'PASSTHROUGH') continue;
+    if (row.category === OPENING_BALANCE_CATEGORY) continue;
     const bucket = buckets.get(ymd(row.transactionDate));
     if (!bucket) continue;
     if (row.type === 'IN') bucket.income += Math.abs(Number(row.amount));
@@ -181,8 +182,9 @@ export function categoryBreakdown(
 
   for (const row of rows) {
     if (row.transactionDate < start || row.transactionDate > end) continue;
-    if (!includePassthrough && flowRoleFor(row) === 'PASSTHROUGH') continue;
-    if (row.category === OPENING_BALANCE_CATEGORY) continue;
+    const role = flowRoleFor(row);
+    if (role === 'PASSTHROUGH' && !includePassthrough) continue;
+    if (role !== 'PASSTHROUGH' && row.category === OPENING_BALANCE_CATEGORY) continue;
     if ((row.type === 'IN' ? 'IN' : 'OUT') !== direction) continue;
     const current = groups.get(row.category) ?? {
       category: row.category,
